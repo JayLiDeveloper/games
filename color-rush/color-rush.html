@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Color Rush</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #0a0a1a;
+    --surface: #141428;
+    --text: #f0f0ff;
+    --accent: #7b5cff;
+    --gold: #ffd633;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    height: 100dvh;
+    width: 100vw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 420px;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ── Screens ── */
+  .screen {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 24px;
+    transition: opacity 0.35s, transform 0.35s;
+    will-change: opacity, transform;
+  }
+  .screen.hidden {
+    opacity: 0; pointer-events: none; transform: scale(0.96);
+  }
+
+  .hidden { display: none !important; }
+
+  /* ── Start Screen ── */
+  #start-screen h1 {
+    font-size: 3rem; font-weight: 900; letter-spacing: -2px;
+    background: linear-gradient(135deg, #7b5cff, #ff6bd5, #ffd633);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  #start-screen .subtitle {
+    font-size: 1rem; opacity: 0.5; margin-bottom: 48px; letter-spacing: 2px; text-transform: uppercase;
+  }
+
+  .highscore-display {
+    position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%);
+    font-size: 0.8rem; opacity: 0.35; letter-spacing: 2px; text-transform: uppercase;
+  }
+  .highscore-display span { color: var(--gold); font-weight: 700; }
+
+  /* ── Buttons ── */
+  .btn {
+    border: none; cursor: pointer; font-family: inherit; font-weight: 700;
+    border-radius: 16px; transition: transform 0.15s, box-shadow 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active { transform: scale(0.95); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #7b5cff, #a85cf5);
+    color: white; font-size: 1.2rem; padding: 16px 48px;
+    box-shadow: 0 4px 24px rgba(123,92,255,0.4);
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+
+  /* ── Game Screen ── */
+  #game-screen { justify-content: flex-start; padding-top: env(safe-area-inset-top, 16px); }
+
+  .hud {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 4px; margin-bottom: 8px;
+  }
+  .score-display { font-size: 1.6rem; font-weight: 900; letter-spacing: -1px; }
+  .score-display span { color: var(--gold); }
+
+  .combo-display {
+    font-size: 0.85rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 2px; opacity: 0; transition: opacity 0.3s, transform 0.3s;
+    color: #ff6bd5;
+  }
+  .combo-display.active { opacity: 1; }
+
+  .level-badge {
+    background: var(--surface); border-radius: 20px; padding: 4px 14px;
+    font-size: 0.8rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  /* ── Timer Bar ── */
+  .timer-container {
+    width: calc(100% - 8px); margin: 0 auto; height: 6px;
+    background: var(--surface); border-radius: 3px; overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .timer-bar {
+    height: 100%; width: 100%; border-radius: 3px;
+    background: linear-gradient(90deg, #ff4d6a, #ffd633, #5cff8b);
+    transition: width 0.05s linear;
+  }
+
+  /* ── Target Display ── */
+  .target-area {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 0; width: 100%; padding: 8px 0;
+  }
+
+  .instruction {
+    font-size: 0.75rem; text-transform: uppercase; letter-spacing: 3px; opacity: 0.4;
+    margin-bottom: 12px;
+  }
+
+  .target-color-name {
+    font-size: 2.8rem; font-weight: 900; letter-spacing: -2px;
+    text-transform: uppercase; line-height: 1;
+    transition: color 0.15s;
+  }
+
+  .target-hint {
+    margin-top: 16px; font-size: 0.8rem; opacity: 0.35; letter-spacing: 1px;
+  }
+
+  /* ── Color Buttons Grid ── */
+  .buttons-grid {
+    display: grid; gap: 12px; padding: 0 4px 24px; width: 100%;
+    margin-bottom: env(safe-area-inset-bottom, 16px);
+  }
+  .buttons-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .buttons-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+  .color-btn {
+    aspect-ratio: 1; border-radius: 20px; border: none; cursor: pointer;
+    font-size: 1rem; font-weight: 800; color: white;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.1s, box-shadow 0.15s;
+    position: relative; overflow: hidden;
+    text-transform: uppercase; letter-spacing: 1px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .color-btn::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+    border-radius: inherit; pointer-events: none;
+  }
+  .color-btn::after {
+    content: ''; position: absolute; inset: -4px;
+    border-radius: 24px; opacity: 0; transition: opacity 0.3s;
+    box-shadow: 0 0 20px currentColor; pointer-events: none;
+  }
+  .color-btn:active { transform: scale(0.9); }
+
+  /* ── Feedback Animations ── */
+  @keyframes correctPulse {
+    0% { box-shadow: 0 0 0 0 rgba(92,255,139,0.6); transform: scale(1); }
+    50% { box-shadow: 0 0 0 16px rgba(92,255,139,0); transform: scale(1.08); }
+    100% { box-shadow: 0 0 0 0 rgba(92,255,139,0); transform: scale(1); }
+  }
+  @keyframes wrongShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+
+  .color-btn.correct { animation: correctPulse 0.4s ease-out; }
+  .color-btn.wrong { animation: wrongShake 0.35s ease-out; }
+
+  /* ── Floating Score ── */
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-80px) scale(1.4); }
+  }
+  .float-score {
+    position: absolute; font-size: 1.5rem; font-weight: 900; color: var(--gold);
+    pointer-events: none; animation: floatUp 0.7s ease-out forwards;
+    z-index: 100; text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+
+  /* ── Game Over Screen ── */
+  #gameover-screen h2 {
+    font-size: 2rem; font-weight: 900; letter-spacing: -1px; margin-bottom: 32px;
+  }
+
+  .final-score-label { font-size: 0.85rem; opacity: 0.4; text-transform: uppercase; letter-spacing: 3px; margin-bottom: 4px; }
+  .final-score-value { font-size: 4rem; font-weight: 900; color: var(--gold); line-height: 1; margin-bottom: 8px; letter-spacing: -2px; }
+
+  .stats-row {
+    display: flex; gap: 32px; margin: 24px 0 40px;
+  }
+  .stat-item { text-align: center; }
+  .stat-value { font-size: 1.5rem; font-weight: 900; }
+  .stat-label { font-size: 0.65rem; opacity: 0.35; text-transform: uppercase; letter-spacing: 2px; margin-top: 2px; }
+
+  .highscore-notice {
+    background: linear-gradient(135deg, rgba(255,214,51,0.15), rgba(255,107,213,0.1));
+    border: 1px solid rgba(255,214,51,0.2);
+    border-radius: 12px; padding: 10px 24px; margin-bottom: 24px;
+    font-weight: 700; font-size: 0.9rem; color: var(--gold);
+    animation: pulseGlow 1.5s ease-in-out infinite;
+  }
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 8px rgba(255,214,51,0.1); }
+    50% { box-shadow: 0 0 20px rgba(255,214,51,0.3); }
+  }
+
+  /* ── Particles Background ── */
+  #particles-canvas {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.3;
+  }
+
+  /* ── Responsive tweaks ── */
+  @media (min-width: 500px) {
+    #app { border-radius: 24px; height: 90vh; max-height: 780px; margin: auto; box-shadow: 0 0 60px rgba(123,92,255,0.1); }
+  }
+
+  /* ── Streak text animation ── */
+  @keyframes streakPop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+    100% { transform: scale(1); }
+  }
+  .streak-pop { animation: streakPop 0.2s ease-out; }
+
+  /* ── Lives display ── */
+  .lives-display { display: flex; gap: 4px; align-items: center; }
+  .life-heart { font-size: 1.1rem; transition: opacity 0.3s, transform 0.3s; }
+  .life-lost { opacity: 0.15; transform: scale(0.7); }
+  .life-break { animation: heartBreak 0.6s ease-out; }
+  @keyframes heartBreak {
+    0% { transform: scale(1); filter: brightness(1); }
+    20% { transform: scale(1.5); filter: brightness(2) hue-rotate(-30deg); color: #ff4d6a; }
+    50% { transform: scale(0.8); opacity: 0.5; }
+    100% { transform: scale(0.7); opacity: 0.15; filter: brightness(0.5); }
+  }
+
+  .life-critical { animation: criticalPulse 0.8s ease-in-out infinite; color: #ff4d6a !important; }
+  @keyframes criticalPulse {
+    0%, 100% { transform: scale(1); filter: brightness(1); }
+    50% { transform: scale(1.2); filter: brightness(1.5) drop-shadow(0 0 6px rgba(255,77,106,0.8)); }
+  }
+
+  @keyframes comboResetShake {
+    0%, 100% { transform: translateX(0); opacity: 1; }
+    25% { transform: translateX(-6px); color: #ff4d6a; }
+    75% { transform: translateX(6px); color: #ff4d6a; }
+  }
+
+  /* ── Round transition overlay ── */
+  #round-overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(10,10,26,0.85); z-index: 50; opacity: 0; pointer-events: none;
+    transition: opacity 0.3s; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  }
+  #round-overlay.active { opacity: 1; pointer-events: auto; }
+  #round-overlay .round-text {
+    font-size: 2rem; font-weight: 900; letter-spacing: -1px;
+    background: linear-gradient(135deg, #7b5cff, #ff6bd5);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+
+  /* ── Ripple effect ── */
+  @keyframes ripple {
+    to { transform: scale(4); opacity: 0; }
+  }
+  .ripple-effect {
+    position: absolute; border-radius: 50%; width: 20px; height: 20px;
+    background: rgba(255,255,255,0.3); pointer-events: none;
+    animation: ripple 0.5s ease-out forwards;
+  }
+
+  /* ── Life lost effects ── */
+  @keyframes screenShake {
+    0%, 100% { transform: translate(0, 0) rotate(0); }
+    10% { transform: translate(-8px, -4px) rotate(-1deg); }
+    20% { transform: translate(6px, 3px) rotate(0.5deg); }
+    30% { transform: translate(-6px, 2px) rotate(-0.5deg); }
+    40% { transform: translate(4px, -3px) rotate(1deg); }
+    50% { transform: translate(-3px, 4px) rotate(-0.5deg); }
+    60% { transform: translate(2px, -2px) rotate(0.5deg); }
+    70% { transform: translate(-1px, 1px) rotate(0); }
+  }
+
+  @keyframes redFlash {
+    0% { opacity: 0; }
+    15% { opacity: 0.4; }
+    100% { opacity: 0; }
+  }
+
+  @keyframes missFloatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-60px) scale(1.5); }
+  }
+
+  #red-flash-overlay {
+    position: absolute; inset: 0; background: radial-gradient(circle, rgba(255,77,106,0.6), rgba(255,40,80,0.3));
+    pointer-events: none; z-index: 200; opacity: 0; border-radius: inherit;
+  }
+
+  .miss-text {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 3rem; font-weight: 900; color: #ff4d6a; pointer-events: none; z-index: 201;
+    text-shadow: 0 0 20px rgba(255,77,106,0.8), 0 4px 12px rgba(0,0,0,0.6);
+    animation: missFloatUp 0.8s ease-out forwards; letter-spacing: -1px;
+  }
+
+  #app.shake { animation: screenShake 0.5s ease-out; }
+</style>
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<div id="app">
+  <!-- Start Screen -->
+  <div class="screen" id="start-screen">
+    <h1>COLOR<br>RUSH</h1>
+    <p class="subtitle">How fast are you?</p>
+    <button class="btn btn-primary" id="play-btn">PLAY</button>
+    <div class="highscore-display">Best: <span id="start-highscore">0</span></div>
+  </div>
+
+  <!-- Game Screen -->
+  <div class="screen hidden" id="game-screen">
+    <div id="red-flash-overlay"></div>
+    <div class="hud">
+      <div>
+        <div class="score-display"><span id="score-val">0</span></div>
+        <div class="combo-display" id="combo-text"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="lives-display" id="lives-display"></div>
+        <div class="level-badge" id="level-badge">LVL 1</div>
+      </div>
+    </div>
+
+    <div class="timer-container"><div class="timer-bar" id="timer-bar"></div></div>
+
+    <div class="target-area">
+      <p class="instruction">Find the color</p>
+      <div class="target-color-name" id="target-text">RED</div>
+      <p class="target-hint" id="target-hint"></p>
+    </div>
+
+    <div class="buttons-grid cols-3" id="buttons-grid"></div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div class="screen hidden" id="gameover-screen">
+    <h2>GAME OVER</h2>
+    <p class="final-score-label">SCORE</p>
+    <p class="final-score-value" id="final-score">0</p>
+  <div class="stats-row">
+    <div class="stat-item"><div class="stat-value" id="stat-accuracy">0%</div><div class="stat-label">Accuracy</div></div>
+    <div class="stat-item"><div class="stat-value" id="stat-best-streak">0</div><div class="stat-label">Best Streak</div></div>
+    <div class="stat-item"><div class="stat-value" id="stat-level">1</div><div class="stat-label">Level</div></div>
+    <div class="stat-item"><div class="stat-value" id="stat-highscore">0</div><div class="stat-label">High Score</div></div>
+  </div>
+    <div class="highscore-notice hidden" id="highscore-notice">&#9733; NEW HIGH SCORE!</div>
+    <button class="btn btn-primary" id="retry-btn">PLAY AGAIN</button>
+  </div>
+
+  <!-- Round Overlay -->
+  <div id="round-overlay"><span class="round-text" id="round-text"></span></div>
+</div>
+
+<script>
+// ── Particles Background ──
+(function initParticles() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+
+  for (let i = 0; i < 30; i++) {
+    particles.push({
+      x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+      r: Math.random() * 2 + 0.5, dx: (Math.random() - 0.5) * 0.3, dy: (Math.random() - 0.5) * 0.3,
+      hue: Math.random() * 60 + 240
+    });
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      p.x += p.dx; p.y += p.dy;
+      if (p.x < 0) p.x = canvas.width; if (p.x > canvas.width) p.x = 0;
+      if (p.y < 0) p.y = canvas.height; if (p.y > canvas.height) p.y = 0;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${p.hue},80%,70%,0.6)`; ctx.fill();
+    });
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// ── Game Logic ──
+const COLORS = [
+  { name: 'RED', hex: '#ff4d6a' },
+  { name: 'BLUE', hex: '#5c8aff' },
+  { name: 'GREEN', hex: '#5cff8b' },
+  { name: 'YELLOW', hex: '#ffd633' },
+  { name: 'PURPLE', hex: '#a85cf5' },
+  { name: 'ORANGE', hex: '#ff9f43' },
+  { name: 'PINK', hex: '#ff6bd5' },
+  { name: 'CYAN', hex: '#33e0d6' },
+  { name: 'WHITE', hex: '#e8e8f0' }
+];
+
+const LEVEL_THRESHOLDS = [0, 10, 25, 45, 70, 100, 140, 190, 250, 320, 400];
+const LIVES = 3;
+
+let state = {
+  score: 0, combo: 0, bestStreak: 0, lives: LIVES, level: 1,
+  totalClicks: 0, correctClicks: 0, currentTarget: null,
+  timerMax: 3000, timerLeft: 3000, gameActive: false, roundNum: 0,
+  highScore: parseInt(localStorage.getItem('colorrush_highscore') || '0'),
+  initialHighScore: parseInt(localStorage.getItem('colorrush_highscore') || '0'),
+  timerInterval: null, animFrame: null, timeoutLocked: false
+};
+
+// DOM refs
+const $ = id => document.getElementById(id);
+const startScreen = $('start-screen');
+const gameScreen = $('game-screen');
+const gameoverScreen = $('gameover-screen');
+const scoreVal = $('score-val');
+const comboText = $('combo-text');
+const levelBadge = $('level-badge');
+const timerBar = $('timer-bar');
+const targetText = $('target-text');
+const targetHint = $('target-hint');
+const buttonsGrid = $('buttons-grid');
+const livesDisplay = $('lives-display');
+const finalScore = $('final-score');
+const statAccuracy = $('stat-accuracy');
+const statBestStreak = $('stat-best-streak');
+const statLevel = $('stat-level');
+const highscoreNotice = $('highscore-notice');
+const startHighscore = $('start-highscore');
+const statHighscore = $('stat-highscore');
+
+function updateStartHighscore() {
+  const hs = parseInt(localStorage.getItem('colorrush_highscore') || '0');
+  if (startHighscore) startHighscore.textContent = hs;
+}
+const roundOverlay = $('round-overlay');
+const roundTextEl = $('round-text');
+
+function showScreen(screen) {
+  [startScreen, gameScreen, gameoverScreen].forEach(s => s.classList.add('hidden'));
+  screen.classList.remove('hidden');
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+}
+
+function getLevel(score) {
+  let lvl = 1;
+  for (let i = LEVEL_THRESHOLDS.length - 1; i >= 0; i--) { if (score >= LEVEL_THRESHOLDS[i]) { lvl = i + 2; break; } }
+  return Math.min(lvl, LEVEL_THRESHOLDS.length);
+}
+
+function getTimerMax(level) {
+  return Math.max(1200, 3500 - level * 250);
+}
+
+function getButtonCount(level) {
+  if (level <= 2) return 3;
+  if (level <= 4) return 6;
+  if (level <= 7) return 8;
+  return 9;
+}
+
+function updateLives() {
+  const hearts = livesDisplay.querySelectorAll('.life-heart');
+  for (let i = 0; i < LIVES; i++) {
+    let heart = hearts[i];
+    if (!heart) {
+      heart = document.createElement('span');
+      heart.className = 'life-heart';
+      heart.textContent = '\u2665';
+      livesDisplay.appendChild(heart);
+    }
+    const isNowAlive = i < state.lives;
+    if (!isNowAlive) {
+      heart.className = 'life-heart life-lost life-break';
+      setTimeout(() => heart.classList.remove('life-break'), 600);
+    } else if (state.lives === 1 && i === 0) {
+      heart.className = 'life-heart life-critical';
+    } else {
+      heart.className = 'life-heart';
+    }
+  }
+}
+
+function updateHUD() {
+  scoreVal.textContent = state.score;
+  levelBadge.textContent = 'LVL ' + state.level;
+  if (state.combo >= 3) {
+    comboText.textContent = state.combo + 'x COMBO';
+    comboText.classList.add('active');
+  } else {
+    comboText.classList.remove('active');
+  }
+}
+
+function spawnFloatScore(x, y, points) {
+  const el = document.createElement('div');
+  el.className = 'float-score';
+  el.textContent = '+' + points;
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  gameScreen.appendChild(el);
+  setTimeout(() => el.remove(), 700);
+}
+
+function spawnRipple(btn, e) {
+  const ripple = document.createElement('span');
+  ripple.className = 'ripple-effect';
+  const rect = btn.getBoundingClientRect();
+  const clientX = e.clientX || (e.touches && e.touches[0].clientX) || rect.left + rect.width / 2;
+  const clientY = e.clientY || (e.touches && e.touches[0].clientY) || rect.top + rect.height / 2;
+  ripple.style.left = (clientX - rect.left - 10) + 'px';
+  ripple.style.top = (clientY - rect.top - 10) + 'px';
+  btn.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 500);
+}
+
+function generateRound() {
+  const level = state.level;
+  const count = getButtonCount(level);
+  const timerMax = getTimerMax(level);
+  state.timerMax = timerMax;
+  state.timerLeft = timerMax;
+
+  // Pick target color (ensure it's in the set)
+  const shuffledColors = shuffle([...COLORS]);
+  const selectedColors = shuffledColors.slice(0, count);
+  const targetColor = selectedColors[Math.floor(Math.random() * selectedColors.length)];
+  state.currentTarget = targetColor;
+
+  // Display
+  targetText.textContent = targetColor.name;
+  targetText.style.color = targetColor.hex;
+
+  // Hint for higher levels (show first letter only after some time)
+  if (level >= 5) {
+    targetHint.textContent = 'Starts with: ' + targetColor.name[0];
+    targetHint.style.opacity = '0.3';
+  } else {
+    targetHint.textContent = '';
+  }
+
+  // Build buttons
+  buttonsGrid.className = 'buttons-grid cols-' + (count <= 4 ? count : (count <= 6 ? 3 : 3));
+  if (count > 6) buttonsGrid.classList.add('cols-3');
+  else if (count <= 4) { /* already set */ }
+  else buttonsGrid.className = 'buttons-grid cols-3';
+
+  buttonsGrid.innerHTML = '';
+  shuffle(selectedColors).forEach(color => {
+    const btn = document.createElement('button');
+    btn.className = 'color-btn';
+    btn.style.background = color.hex;
+    btn.textContent = color.name;
+    btn.dataset.colorName = color.name;
+    btn.addEventListener('pointerdown', (e) => handleTap(btn, e));
+    buttonsGrid.appendChild(btn);
+  });
+
+  // Start timer
+  clearInterval(state.timerInterval);
+  state.timerInterval = null;
+  const startTime = performance.now();
+  state.timerInterval = setInterval(() => {
+    if (!state.gameActive) return;
+    const elapsed = performance.now() - startTime;
+    const remaining = Math.max(0, timerMax - elapsed);
+    state.timerLeft = remaining;
+    timerBar.style.width = (remaining / timerMax * 100) + '%';
+
+    // Color shift on low time
+    if (remaining < timerMax * 0.3) {
+      timerBar.style.background = '#ff4d6a';
+    } else {
+      timerBar.style.background = 'linear-gradient(90deg, #ff4d6a, #ffd633, #5cff8b)';
+    }
+
+    if (remaining <= 0 && !state.timeoutLocked) {
+      handleTimeout();
+    }
+  }, 16);
+}
+
+function handleTap(btn, e) {
+  if (!state.gameActive) return;
+  spawnRipple(btn, e);
+
+  const clickedColor = btn.dataset.colorName;
+  state.totalClicks++;
+
+  if (clickedColor === state.currentTarget.name) {
+    // Correct!
+    state.correctClicks++;
+    state.combo++;
+    if (state.combo > state.bestStreak) state.bestStreak = state.combo;
+
+    const comboMultiplier = Math.min(state.combo, 10);
+    const points = 1 * comboMultiplier;
+    state.score += points;
+
+    btn.classList.add('correct');
+    setTimeout(() => btn.classList.remove('correct'), 400);
+
+    // Float score
+    const rect = btn.getBoundingClientRect();
+    const appRect = gameScreen.getBoundingClientRect();
+    spawnFloatScore(rect.left - appRect.left + rect.width / 2, rect.top - appRect.top, points);
+
+    // Streak pop on combo milestones
+    if (state.combo % 5 === 0) {
+      comboText.classList.remove('streak-pop');
+      void comboText.offsetWidth;
+      comboText.classList.add('streak-pop');
+    }
+
+    updateHUD();
+
+    // Next round after short delay
+    state.gameActive = false;
+    clearInterval(state.timerInterval);
+    setTimeout(() => {
+      const newLevel = getLevel(state.score);
+      if (newLevel !== state.level) {
+        state.level = newLevel;
+        showRoundTransition();
+      } else {
+        generateRound();
+        state.gameActive = true;
+      }
+    }, 200);
+
+  } else {
+    // Wrong!
+    const prevCombo = state.combo;
+    state.combo = 0;
+
+    // Subtle screen shake for wrong tap
+    const app = document.getElementById('app');
+    app.style.animation = 'none';
+    void app.offsetWidth;
+    app.style.animation = '';
+    app.classList.add('shake');
+    setTimeout(() => app.classList.remove('shake'), 500);
+
+    btn.classList.add('wrong');
+    setTimeout(() => btn.classList.remove('wrong'), 350);
+
+    if (prevCombo >= 3) {
+      comboText.style.animation = 'none';
+      void comboText.offsetWidth;
+      comboText.style.animation = 'comboResetShake 0.4s ease-out';
+      setTimeout(() => { comboText.style.animation = ''; }, 400);
+
+      const brokenEl = document.createElement('div');
+      brokenEl.className = 'miss-text';
+      brokenEl.style.color = '#ff6bd5';
+      brokenEl.style.fontSize = '1.5rem';
+      brokenEl.textContent = 'COMBO BROKEN';
+      gameScreen.appendChild(brokenEl);
+      setTimeout(() => brokenEl.remove(), 700);
+    }
+
+    updateHUD();
+  }
+}
+
+function handleTimeout() {
+  if (state.timeoutLocked || !state.gameActive) return;
+  state.timeoutLocked = true;
+  clearInterval(state.timerInterval);
+  state.timerInterval = null;
+
+  // Dramatic visual feedback
+  const app = document.getElementById('app');
+  app.classList.add('shake');
+  setTimeout(() => app.classList.remove('shake'), 500);
+
+  const flash = $('red-flash-overlay');
+  flash.style.animation = 'none';
+  void flash.offsetWidth;
+  flash.style.animation = 'redFlash 0.6s ease-out';
+
+  state.lives--;
+
+  // Miss text (check after decrement)
+  const missEl = document.createElement('div');
+  missEl.className = 'miss-text';
+  missEl.textContent = state.lives === 1 ? 'LAST CHANCE!' : 'MISS!';
+  gameScreen.appendChild(missEl);
+  setTimeout(() => missEl.remove(), 800);
+
+  // Combo reset indicator
+  if (state.combo >= 3) {
+    const comboReset = document.createElement('div');
+    comboReset.className = 'miss-text';
+    comboReset.style.color = '#ff6bd5';
+    comboReset.style.fontSize = '1.8rem';
+    comboReset.textContent = 'COMBO x' + state.combo + ' BROKEN';
+    gameScreen.appendChild(comboReset);
+    setTimeout(() => comboReset.remove(), 800);
+  }
+
+  state.combo = 0;
+  updateLives();
+  updateHUD();
+
+  if (state.lives <= 0) {
+    endGame();
+  } else {
+    setTimeout(() => { state.timeoutLocked = false; generateRound(); state.gameActive = true; }, 400);
+  }
+}
+
+function showRoundTransition() {
+  roundTextEl.textContent = 'LEVEL ' + state.level;
+  roundOverlay.classList.add('active');
+  setTimeout(() => {
+    roundOverlay.classList.remove('active');
+    generateRound();
+    state.gameActive = true;
+  }, 800);
+}
+
+function startGame() {
+  state.score = 0; state.combo = 0; state.bestStreak = 0; state.lives = LIVES;
+  state.level = 1; state.totalClicks = 0; state.correctClicks = 0;
+  state.roundNum++; state.gameActive = true; state.timeoutLocked = false;
+  updateHUD(); updateLives();
+  showScreen(gameScreen);
+  setTimeout(() => generateRound(), 300);
+}
+
+function endGame() {
+  clearInterval(state.timerInterval);
+  state.timerInterval = null;
+  state.gameActive = false;
+
+  // Dramatic game over effect
+  const app = document.getElementById('app');
+  app.classList.add('shake');
+  setTimeout(() => app.classList.remove('shake'), 500);
+
+  const flash = $('red-flash-overlay');
+  flash.style.animation = 'none';
+  void flash.offsetWidth;
+  flash.style.animation = 'redFlash 1s ease-out';
+
+  // GAME OVER text overlay
+  const goEl = document.createElement('div');
+  goEl.className = 'miss-text';
+  goEl.style.fontSize = '2.5rem';
+  goEl.style.color = '#ff4d6a';
+  goEl.textContent = 'GAME OVER';
+  gameScreen.appendChild(goEl);
+  setTimeout(() => goEl.remove(), 1000);
+
+  const accuracy = state.totalClicks > 0 ? Math.round(state.correctClicks / state.totalClicks * 100) : 0;
+  finalScore.textContent = state.score;
+  statAccuracy.textContent = accuracy + '%';
+  statBestStreak.textContent = state.bestStreak;
+  statLevel.textContent = state.level;
+
+  const hs = parseInt(localStorage.getItem('colorrush_highscore') || '0');
+  if (statHighscore) statHighscore.textContent = hs;
+
+  // Always read fresh from localStorage at the moment of comparison
+  const storedHS = localStorage.getItem('colorrush_highscore');
+  const currentHighScore = storedHS !== null && storedHS !== '' ? parseInt(storedHS, 10) : 0;
+
+  if (state.score > currentHighScore) {
+    localStorage.setItem('colorrush_highscore', String(state.score));
+    highscoreNotice.classList.remove('hidden');
+    updateStartHighscore();
+  } else {
+    highscoreNotice.classList.add('hidden');
+  }
+
+  showScreen(gameoverScreen);
+}
+
+// ── Event Listeners ──
+updateStartHighscore();
+$('play-btn').addEventListener('click', startGame);
+$('retry-btn').addEventListener('click', startGame);
+
+// Prevent double-tap zoom on mobile
+document.addEventListener('touchstart', (e) => {
+  if (e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => {
+  const now = Date.now();
+  if (now - lastTouchEnd <= 300) e.preventDefault();
+  lastTouchEnd = now;
+}, false);
+</script>
+</body>
+</html>

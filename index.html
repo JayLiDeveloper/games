@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arcade Hub</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0e1a;
+    --surface: #141828;
+    --card-bg: rgba(255,255,255,0.03);
+    --card-border: rgba(255,255,255,0.06);
+    --text-primary: #f1f5f9;
+    --text-secondary: #8b95a8;
+    --radius: 20px;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .bg-orb {
+    position: absolute; border-radius: 50%; filter: blur(120px); opacity: 0.4;
+    animation: orb-float 20s ease-in-out infinite alternate;
+  }
+  .bg-orb:nth-child(1) { width: 600px; height: 600px; background: #7c3aed; top: -20%; left: -10%; animation-delay: 0s; }
+  .bg-orb:nth-child(2) { width: 500px; height: 500px; background: #ec4899; bottom: -15%; right: -10%; animation-delay: -7s; }
+  .bg-orb:nth-child(3) { width: 400px; height: 400px; background: #06b6d4; top: 40%; left: 50%; animation-delay: -14s; }
+
+  @keyframes orb-float {
+    0% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(60px, -40px) scale(1.1); }
+    66% { transform: translate(-40px, 30px) scale(0.95); }
+    100% { transform: translate(20px, -60px) scale(1.05); }
+  }
+
+  .grid-overlay {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.03;
+    background-image: linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  .container { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  header { text-align: center; margin-bottom: 56px; animation: fade-up 0.8s ease-out; }
+
+  .logo-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 20px; }
+  .logo-icon {
+    width: 52px; height: 52px; border-radius: 16px;
+    background: linear-gradient(135deg, #7c3aed, #ec4899);
+    display: flex; align-items: center; justify-content: center; font-size: 26px;
+    box-shadow: 0 0 40px rgba(124,58,237,0.3);
+  }
+  .logo-text {
+    font-size: 42px; font-weight: 900; letter-spacing: -1.5px;
+    background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,0.7) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .tagline { color: var(--text-secondary); font-size: 16px; max-width: 480px; margin: 0 auto; line-height: 1.6; }
+
+  .search-wrap {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    margin-top: 32px; max-width: 440px; margin-left: auto; margin-right: auto;
+  }
+  .search-input {
+    width: 100%; padding: 14px 20px 14px 48px; border-radius: 50px;
+    background: var(--card-bg); border: 1px solid var(--card-border);
+    color: var(--text-primary); font-family: inherit; font-size: 15px;
+    outline: none; transition: all 0.3s ease; backdrop-filter: blur(20px);
+  }
+  .search-input::placeholder { color: rgba(255,255,255,0.25); }
+  .search-input:focus { border-color: rgba(124,58,237,0.5); box-shadow: 0 0 0 3px rgba(124,58,237,0.15); background: rgba(255,255,255,0.05); }
+
+  .search-icon {
+    position: absolute; left: 18px; pointer-events: none; font-size: 16px; opacity: 0.35;
+  }
+
+  .stats-bar {
+    display: flex; align-items: center; justify-content: center; gap: 32px;
+    margin-top: 24px;
+  }
+  .stat-item { text-align: center; }
+  .stat-num { font-size: 20px; font-weight: 800; color: var(--text-primary); }
+  .stat-label { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+  .divider { height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent); margin-bottom: 48px; }
+
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 24px;
+  }
+
+  .game-card {
+    position: relative; border-radius: var(--radius); overflow: hidden;
+    background: var(--card-bg); border: 1px solid var(--card-border);
+    backdrop-filter: blur(20px); cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: card-in 0.6s ease-out both;
+    text-decoration: none; color: inherit; display: block;
+  }
+  .game-card:hover { transform: translateY(-8px) scale(1.02); border-color: rgba(255,255,255,0.12); box-shadow: 0 24px 64px rgba(0,0,0,0.4); }
+
+  @keyframes card-in { from { opacity: 0; transform: translateY(30px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+  .card-accent { height: 4px; width: 100%; transition: height 0.3s ease; }
+  .game-card:hover .card-accent { height: 6px; }
+
+  .card-body { padding: 28px; }
+
+  .card-header { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+  .card-icon {
+    width: 56px; height: 56px; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center; font-size: 28px;
+    transition: transform 0.3s ease;
+  }
+  .game-card:hover .card-icon { transform: scale(1.1) rotate(-5deg); }
+
+  .card-title-area { flex: 1; min-width: 0; }
+  .card-title { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .card-desc { color: var(--text-secondary); font-size: 14px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 20px; }
+
+  .card-footer { display: flex; align-items: center; justify-content: space-between; }
+  .play-btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; border-radius: 50px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-primary); font-family: inherit; font-size: 13px; font-weight: 700;
+    letter-spacing: 0.5px; text-transform: uppercase; transition: all 0.3s ease;
+  }
+  .game-card:hover .play-btn { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); transform: translateX(4px); }
+
+  .card-arrow { font-size: 18px; opacity: 0.3; transition: all 0.3s ease; }
+  .game-card:hover .card-arrow { opacity: 0.7; transform: translateX(4px); }
+
+  .card-shimmer {
+    position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: var(--radius);
+  }
+  .card-shimmer::before {
+    content: ''; position: absolute; top: -50%; left: -75%; width: 50%; height: 200%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.03), transparent);
+    transform: rotate(25deg); transition: left 0.6s ease;
+  }
+  .game-card:hover .card-shimmer::before { left: 125%; }
+
+  .no-results {
+    display: none; text-align: center; padding: 80px 24px; color: var(--text-secondary);
+  }
+  .no-results.visible { display: block; animation: fade-up 0.4s ease-out; }
+  .no-results-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+  .no-results-text { font-size: 18px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
+
+  @keyframes fade-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+
+  @media (max-width: 768px) {
+    .container { padding: 32px 16px 60px; }
+    header { margin-bottom: 40px; }
+    .logo-text { font-size: 32px; }
+    .games-grid { grid-template-columns: 1fr; gap: 16px; }
+    .card-body { padding: 22px; }
+    .stats-bar { gap: 20px; }
+  }
+
+  @media (max-width: 480px) {
+    .logo-text { font-size: 28px; }
+    .tagline { font-size: 14px; }
+    .search-wrap { margin-top: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg">
+  <div class="bg-orb"></div>
+  <div class="bg-orb"></div>
+  <div class="bg-orb"></div>
+</div>
+<div class="grid-overlay"></div>
+
+<div class="container">
+  <header>
+    <div class="logo-row">
+      <div class="logo-icon">&#127918;</div>
+      <h1 class="logo-text">Arcade Hub</h1>
+    </div>
+    <p class="tagline">A collection of browser games. Pick one and play instantly &mdash; no downloads, no sign-ups.</p>
+
+    <div class="search-wrap">
+      <span class="search-icon">&#128269;</span>
+      <input type="text" class="search-input" id="searchInput" placeholder="Search games..." autocomplete="off" spellcheck="false">
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-item"><div class="stat-num" id="gameCount">0</div><div class="stat-label">Games</div></div>
+      <div class="stat-item"><div class="stat-num">&#9733;</div><div class="stat-label">Free to Play</div></div>
+    </div>
+  </header>
+
+  <div class="divider"></div>
+
+  <div class="games-grid" id="gamesGrid"></div>
+  <div class="no-results" id="noResults">
+    <div class="no-results-icon">&#128270;</div>
+    <div class="no-results-text">No games found</div>
+    <p style="opacity:0.5;font-size:14px;">Try a different search term</p>
+  </div>
+
+</div>
+
+<script>
+const GAMES_URL = 'games.json';
+
+async function loadGames() {
+  try {
+    const res = await fetch(GAMES_URL);
+    if (!res.ok) throw new Error('Failed to load');
+    return await res.json();
+  } catch (e) {
+    console.error('Error loading games:', e);
+    document.getElementById('noResults').querySelector('.no-results-text').textContent = 'Could not load games';
+    document.getElementById('noResults').querySelector('p').textContent = 'Make sure games.json is in the same directory as this page.';
+    document.getElementById('noResults').classList.add('visible');
+    return [];
+  }
+}
+
+function createCard(game, index) {
+  const card = document.createElement('a');
+  card.href = game.entry;
+  card.className = 'game-card';
+  card.style.animationDelay = (index * 0.1) + 's';
+  card.setAttribute('aria-label', `Play ${game.title}`);
+
+  card.innerHTML = `
+    <div class="card-accent" style="background: linear-gradient(90deg, ${game.color}, ${game.color}88);"></div>
+    <div class="card-shimmer"></div>
+    <div class="card-body">
+      <div class="card-header">
+        <div class="card-icon" style="background: ${game.color}15; border: 1px solid ${game.color}30;">${game.icon}</div>
+        <div class="card-title-area">
+          <div class="card-title">${game.title}</div>
+        </div>
+      </div>
+      <p class="card-desc">${game.description}</p>
+      <div class="card-footer">
+        <span class="play-btn">&#9654;&nbsp;Play Now</span>
+        <span class="card-arrow">&#8594;</span>
+      </div>
+    </div>
+  `;
+
+  return card;
+}
+
+function renderGames(games) {
+  const grid = document.getElementById('gamesGrid');
+  grid.innerHTML = '';
+  games.forEach((game, i) => grid.appendChild(createCard(game, i)));
+  document.getElementById('gameCount').textContent = games.length;
+}
+
+function filterGames(query) {
+  const q = query.toLowerCase().trim();
+  if (!q) return loadGames();
+  return fetch(GAMES_URL).then(r => r.json()).then(games => {
+    return games.filter(g => g.title.toLowerCase().includes(q) || g.description.toLowerCase().includes(q));
+  });
+}
+
+loadGames().then(renderGames);
+
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  const q = e.target.value;
+  if (!q.trim()) { loadGames().then(renderGames); return; }
+  filterGames(q).then(games => {
+    renderGames(games);
+    document.getElementById('noResults').classList.toggle('visible', games.length === 0);
+  });
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); document.getElementById('searchInput').focus(); }
+  if (e.key === 'Escape' && document.activeElement.id === 'searchInput') { document.getElementById('searchInput').blur(); }
+});
+</script>
+
+</body>
+</html>

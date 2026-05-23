@@ -1,0 +1,26 @@
+[
+  {
+    "name": "neondash",
+    "title": "Neon Dash",
+    "description": "Dodge enemies and collect orbs in this fast-paced neon arcade game. Chain quick collects for combo multipliers!",
+    "icon": "✨",
+    "color": "#0ff",
+    "entry": "neondash/index.html"
+  },
+  {
+    "name": "trivia-blitz",
+    "title": "Trivia Blitz",
+    "description": "Race against the clock in this fast-paced trivia challenge. How many can you get right?",
+    "icon": "⚡",
+    "color": "#f59e0b",
+    "entry": "trivia-blitz/index.html"
+  },
+  {
+    "name": "color-rush",
+    "title": "Color Rush",
+    "description": "How fast are you? Match colors under pressure and push through escalating difficulty.",
+    "icon": "🎨",
+    "color": "#ff6bd5",
+    "entry": "color-rush/color-rush.html"
+  }
+]
